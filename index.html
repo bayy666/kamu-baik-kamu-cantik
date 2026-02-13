@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>&lt;3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: '8bit';
+            src: url('fonts/8bit.ttf') format('truetype');
+        }
+
+        #custom-title-bar {
+            -webkit-app-region: drag;
+            height: 35px;
+            background-color: #ff9aab;
+            color: rgb(255, 220, 220);
+            font-size: 1.5em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            font-family: '8bit', cursive;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 9999;
+        }
+
+        /* Hide window controls saat dibuka di browser (bukan Electron) */
+        body:not(.electron-app) #custom-title-bar {
+            display: none;
+        }
+
+        body:not(.electron-app) {
+            padding-top: 0;
+        }
+
+        /* Music Control Button */
+        #music-control {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #ff9aab, #ff6b9d);
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 107, 157, 0.4);
+            transition: all 0.3s ease;
+            z-index: 10000;
+            font-size: 24px;
+        }
+
+        #music-control:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(255, 107, 157, 0.6);
+        }
+
+        #music-control.playing {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #window-controls {
+            display: flex;
+            -webkit-app-region: no-drag;
+        }
+
+        #window-controls button {
+            background: transparent;
+            border: none;
+            padding: 5px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        #window-controls button img {
+            width: 20px;
+            height: 20px;
+            filter: brightness(0) invert(1); /* agar warna putih di atas pink */
+        }
+
+        #window-controls button:hover img {
+            filter: brightness(0.9) invert(1) drop-shadow(0 0 2px white);
+        }
+
+        body {
+            padding-top: 35px; /* Untuk topbar */
+            margin: 0;
+            padding: 0;
+            background: url('cute.gif') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: '8bit', cursive;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+        }
+        #lyrics {
+            font-size: 2.8em;
+            text-align: center;
+            background: rgb(225 145 145 / 50%);
+            padding: 30px;
+            border-radius: 15px;
+            min-width: 80%;
+            min-height: 100px;
+        }
+        .cursor {
+            display: inline-block;
+            width: 15px;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Audio Element -->
+    <audio id="bgMusic" loop>
+        <source src="assets/kamu cantik.mpeg" type="audio/mpeg">
+    </audio>
+
+    <!-- Music Control Button -->
+    <div id="music-control" title="Klik untuk Play/Pause musik">🎵</div>
+
+    <div id="custom-title-bar">
+        <div class="title">Kamu Cantik, Kamu Baik! &lt;3</div>
+        <div id="window-controls">
+            <button id="home-btn"><img src="assets/home.png"></button>
+            <button id="max-btn"><img src="assets/maximize.png"></button>
+            <button id="close-btn"><img src="assets/close.png"></button>
+        </div>
+    </div>
+
+    <div id="lyrics"><span id="text"></span><span class="cursor">|</span></div>
+
+    <script>
+        // Deteksi kalau dibuka di Electron
+        if (window.electronAPI) {
+            document.body.classList.add('electron-app');
+            
+            document.getElementById('home-btn').addEventListener('click', () => {
+                location.reload();
+            });
+            document.getElementById('max-btn').addEventListener('click', () => {
+                window.electronAPI.sendWindowControl('maximize');
+            });
+            document.getElementById('close-btn').addEventListener('click', () => {
+                window.electronAPI.sendWindowControl('close');
+            });
+        }
+
+        const lyrics = [
+            "Karena kamu cantik",
+            "Kan ku beri segalanya apa yang ku punya",
+            "Dan hatimu baik",
+            "Sempurnalah duniaku saat kau disisiku",
+            "Bukan karena make up di wajahmu",
+            "Atau lipstik merah itu",
+            "Lembut hati tutur kata",
+            "Terciptalah cinta yang ku puja"
+        ];
+
+        const settings = [
+            { delay: 2000, speed: 80 },   // Baris 1: lebih lambat & musikal
+            { delay: 800, speed: 70 },    // Baris 2: panjang, lambat biar pas
+            { delay: 2000, speed: 90 },   // Baris 3: pause lebih lama sebelum
+            { delay: 500, speed: 75 },    // Baris 4: smooth
+            { delay: 1800, speed: 80 },   // Baris 5: pause pas musik
+            { delay: 1200, speed: 85 },   // Baris 6: medium timing
+            { delay: 1500, speed: 80 },   // Baris 7: smooth & musikal
+            { delay: 2500, speed: 75 }    // Baris 8: terakhir, pause lebih lama
+        ];
+
+        let index = 0;
+        let charIndex = 0;
+        const display = document.getElementById('text');
+
+        function typeLine() {
+            if (index >= lyrics.length) {
+                // Kalau udah selesai semua, ulang dari awal (karena musik loop)
+                display.textContent = "<3";
+                setTimeout(() => {
+                    index = 0;
+                    charIndex = 0;
+                    display.textContent = '';
+                    typeLine();
+                }, 3000); // Pause 3 detik sebelum ulang
+                return;
+            }
+
+            const line = lyrics[index];
+            const config = settings[index];
+
+            if (charIndex < line.length) {
+                display.textContent += line.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeLine, config.speed);
+            } else {
+                index++;
+                charIndex = 0;
+                setTimeout(() => {
+                    display.textContent = '';
+                    typeLine();
+                }, config.delay);
+            }
+        }
+
+        // Delay awal biar pas sama intro musik (tunggu 3 detik)
+        setTimeout(typeLine, 3000);
+
+        // Music Control
+        const music = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('music-control');
+        let isPlaying = false;
+
+        // Auto play music pas pertama kali (dengan handling browser restriction)
+        function tryAutoPlay() {
+            music.play().then(() => {
+                isPlaying = true;
+                musicBtn.classList.add('playing');
+                musicBtn.textContent = '🎵';
+            }).catch(() => {
+                // Kalau browser block autoplay, user harus klik button
+                console.log('Autoplay blocked. Click the button to play music.');
+            });
+        }
+
+        // Toggle music on/off
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                music.pause();
+                isPlaying = false;
+                musicBtn.classList.remove('playing');
+                musicBtn.textContent = '🔇';
+            } else {
+                music.play();
+                isPlaying = true;
+                musicBtn.classList.add('playing');
+                musicBtn.textContent = '🎵';
+            }
+        });
+
+        // Coba autoplay setelah page load
+        window.addEventListener('load', () => {
+            setTimeout(tryAutoPlay, 500);
+        });
+
+        // Fallback: play on first user interaction
+        document.addEventListener('click', function playOnFirstClick() {
+            if (!isPlaying) {
+                tryAutoPlay();
+            }
+            document.removeEventListener('click', playOnFirstClick);
+        }, { once: true });
+    </script>
+</body>
+</html>
