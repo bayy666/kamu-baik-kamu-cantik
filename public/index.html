@@ -28,6 +28,49 @@
             z-index: 9999;
         }
 
+        /* Hide window controls saat dibuka di browser (bukan Electron) */
+        body:not(.electron-app) #custom-title-bar {
+            display: none;
+        }
+
+        body:not(.electron-app) {
+            padding-top: 0;
+        }
+
+        /* Music Control Button */
+        #music-control {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #ff9aab, #ff6b9d);
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 107, 157, 0.4);
+            transition: all 0.3s ease;
+            z-index: 10000;
+            font-size: 24px;
+        }
+
+        #music-control:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(255, 107, 157, 0.6);
+        }
+
+        #music-control.playing {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
         #window-controls {
             display: flex;
             -webkit-app-region: no-drag;
@@ -86,6 +129,14 @@
     </style>
 </head>
 <body>
+    <!-- Audio Element -->
+    <audio id="bgMusic" loop>
+        <source src="assets/kamu cantik.mpeg" type="audio/mpeg">
+    </audio>
+
+    <!-- Music Control Button -->
+    <div id="music-control" title="Klik untuk Play/Pause musik">🎵</div>
+
     <div id="custom-title-bar">
         <div class="title">Kamu Cantik, Kamu Baik! &lt;3</div>
         <div id="window-controls">
@@ -98,15 +149,20 @@
     <div id="lyrics"><span id="text"></span><span class="cursor">|</span></div>
 
     <script>
-        document.getElementById('home-btn').addEventListener('click', () => {
-            location.reload();
-        });
-        document.getElementById('max-btn').addEventListener('click', () => {
-            window.electronAPI.sendWindowControl('maximize');
-        });
-        document.getElementById('close-btn').addEventListener('click', () => {
-            window.electronAPI.sendWindowControl('close');
-        });
+        // Deteksi kalau dibuka di Electron
+        if (window.electronAPI) {
+            document.body.classList.add('electron-app');
+            
+            document.getElementById('home-btn').addEventListener('click', () => {
+                location.reload();
+            });
+            document.getElementById('max-btn').addEventListener('click', () => {
+                window.electronAPI.sendWindowControl('maximize');
+            });
+            document.getElementById('close-btn').addEventListener('click', () => {
+                window.electronAPI.sendWindowControl('close');
+            });
+        }
 
         const lyrics = [
             "Karena kamu cantik",
@@ -158,6 +214,51 @@
         }
 
         setTimeout(typeLine, 0);
+
+        // Music Control
+        const music = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('music-control');
+        let isPlaying = false;
+
+        // Auto play music pas pertama kali (dengan handling browser restriction)
+        function tryAutoPlay() {
+            music.play().then(() => {
+                isPlaying = true;
+                musicBtn.classList.add('playing');
+                musicBtn.textContent = '🎵';
+            }).catch(() => {
+                // Kalau browser block autoplay, user harus klik button
+                console.log('Autoplay blocked. Click the button to play music.');
+            });
+        }
+
+        // Toggle music on/off
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                music.pause();
+                isPlaying = false;
+                musicBtn.classList.remove('playing');
+                musicBtn.textContent = '🔇';
+            } else {
+                music.play();
+                isPlaying = true;
+                musicBtn.classList.add('playing');
+                musicBtn.textContent = '🎵';
+            }
+        });
+
+        // Coba autoplay setelah page load
+        window.addEventListener('load', () => {
+            setTimeout(tryAutoPlay, 500);
+        });
+
+        // Fallback: play on first user interaction
+        document.addEventListener('click', function playOnFirstClick() {
+            if (!isPlaying) {
+                tryAutoPlay();
+            }
+            document.removeEventListener('click', playOnFirstClick);
+        }, { once: true });
     </script>
 </body>
 </html>
