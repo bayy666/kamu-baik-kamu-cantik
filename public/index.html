@@ -176,14 +176,14 @@
         ];
 
         const settings = [
-            { delay: 1300, speed: 90 },
-            { delay: 400, speed: 90 },
-            { delay: 1200, speed: 115 },
-            { delay: 10, speed: 110 },
-            { delay: 400, speed: 90 },
-            { delay: 1100, speed: 95 },
-            { delay: 400, speed: 100 },
-            { delay: 1000, speed: 95 }
+            { delay: 2000, speed: 80 },   // Baris 1: lebih lambat & musikal
+            { delay: 800, speed: 70 },    // Baris 2: panjang, lambat biar pas
+            { delay: 2000, speed: 90 },   // Baris 3: pause lebih lama sebelum
+            { delay: 500, speed: 75 },    // Baris 4: smooth
+            { delay: 1800, speed: 80 },   // Baris 5: pause pas musik
+            { delay: 1200, speed: 85 },   // Baris 6: medium timing
+            { delay: 1500, speed: 80 },   // Baris 7: smooth & musikal
+            { delay: 2500, speed: 75 }    // Baris 8: terakhir, pause lebih lama
         ];
 
         let index = 0;
@@ -192,7 +192,14 @@
 
         function typeLine() {
             if (index >= lyrics.length) {
+                // Kalau udah selesai semua, ulang dari awal (karena musik loop)
                 display.textContent = "<3";
+                setTimeout(() => {
+                    index = 0;
+                    charIndex = 0;
+                    display.textContent = '';
+                    typeLine();
+                }, 3000); // Pause 3 detik sebelum ulang
                 return;
             }
 
@@ -213,7 +220,8 @@
             }
         }
 
-        setTimeout(typeLine, 0);
+        // Delay awal biar pas sama intro musik (tunggu 3 detik)
+        setTimeout(typeLine, 3000);
 
         // Music Control
         const music = document.getElementById('bgMusic');
